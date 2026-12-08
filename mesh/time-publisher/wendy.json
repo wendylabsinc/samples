@@ -16,11 +16,5 @@
             ]
         }
     ],
-    "readiness": {
-        "tcpSocket": {
-            "port": 8080
-        },
-        "timeoutSeconds": 30
-    },
     "isolation": "isolated"
 }

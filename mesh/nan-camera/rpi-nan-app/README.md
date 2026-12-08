@@ -72,13 +72,11 @@ bytes arrive.
 ## Build and run
 
 ```sh
-docker buildx build --platform linux/arm64 --load -t wendy-rpi-nan-camera:dev .
-wendy run --device 192.168.2.5 --builder docker --detach --yes
+wendy --device "$PI" run --dockerfile Dockerfile --builder docker --detach --yes --skip-cloud-registration
 ```
 
-The Docker build runs the protocol and storage tests. It does not need a
-webcam. Deployment requires a WendyOS agent with the new `nan` entitlement and
-an installed BE202 driver. Radio and webcam acceptance must be run on the Pi5
+Set `PI` to the Pi’s address. The Docker build runs the protocol and storage tests. It does not need a
+webcam. Deployment requires a WendyOS agent with the `nan` entitlement and a supported Wi-Fi Aware radio and driver. Radio and webcam acceptance must be run on the Pi5
 with the Pixel client after deployment.
 
 ### Control command timeouts

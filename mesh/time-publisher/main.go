@@ -9,6 +9,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -42,103 +43,34 @@ func hostname() string {
 	return "unknown"
 }
 
-// containerInterface returns the network interface holding ip, so mDNS
-// joins the link that carries our records.
-func containerInterface(ip string) *net.Interface {
-	ifaces, err := net.Interfaces()
+// Wendy runs this sample on an isolated container network. Publish the
+// address and join the multicast group on the same interface.
+func multicastAddress() (*net.Interface, net.IP, error) {
+	interfaces, err := net.Interfaces()
 	if err != nil {
-		return nil
+		return nil, nil, err
 	}
-	for _, iface := range ifaces {
-		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagMulticast == 0 {
+	for _, iface := range interfaces {
+		if iface.Flags&(net.FlagUp|net.FlagMulticast) != net.FlagUp|net.FlagMulticast || iface.Flags&net.FlagLoopback != 0 {
 			continue
 		}
-		addrs, err := iface.Addrs()
+		addresses, err := iface.Addrs()
 		if err != nil {
-			continue
+			return nil, nil, err
 		}
-		for _, a := range addrs {
-			var addr net.IP
-			switch v := a.(type) {
-			case *net.IPNet:
-				addr = v.IP
-			case *net.IPAddr:
-				addr = v.IP
-			}
-			if addr != nil && addr.String() == ip {
-				return &iface
+		for _, addr := range addresses {
+			if network, ok := addr.(*net.IPNet); ok && network.IP.To4() != nil {
+				return &iface, network.IP.To4(), nil
 			}
 		}
 	}
-	return nil
-}
-
-// logInterfaces dumps every interface for startup diagnostics.
-func logInterfaces() {
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		fmt.Printf("time-publisher: interfaces error: %v\n", err)
-		return
-	}
-	for _, iface := range ifaces {
-		addrs, _ := iface.Addrs()
-		fmt.Printf("time-publisher: iface %s flags=%s addrs=%v\n", iface.Name, iface.Flags.String(), addrs)
-	}
-}
-
-// firstIPv4 reads the address assigned before the entrypoint is released.
-func firstIPv4() string {
-	ifaces, err := net.Interfaces()
-	if err == nil {
-		best := ""
-		bestRank := 9
-		rank := func(name string) int {
-			for _, p := range []string{"eth", "en", "wl", "wlan"} {
-				if strings.HasPrefix(name, p) {
-					return 0
-				}
-			}
-			for _, p := range []string{"utun", "docker", "br-", "tailscale"} {
-				if strings.HasPrefix(name, p) {
-					return 2
-				}
-			}
-			return 1
-		}
-		for _, iface := range ifaces {
-			if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagMulticast == 0 {
-				continue
-			}
-			addrs, err := iface.Addrs()
-			if err != nil {
-				continue
-			}
-			for _, a := range addrs {
-				var addr net.IP
-				switch v := a.(type) {
-				case *net.IPNet:
-					addr = v.IP
-				case *net.IPAddr:
-					addr = v.IP
-				}
-				if addr == nil || addr.IsLoopback() || addr.To4() == nil {
-					continue
-				}
-				if r := rank(iface.Name); r < bestRank {
-					bestRank, best = r, addr.String()
-				}
-			}
-		}
-		return best
-	}
-	return ""
+	return nil, nil, fmt.Errorf("container has no multicast IPv4 interface")
 }
 
 func run() error {
-	logInterfaces()
-	ip := firstIPv4()
-	if ip == "" {
-		return fmt.Errorf("container started without a usable IPv4 address")
+	iface, ip, err := multicastAddress()
+	if err != nil {
+		return err
 	}
 	host := hostname()
 	fmt.Printf("time-publisher: host=%s ip=%s port=%d\n", host, ip, port)
@@ -150,11 +82,11 @@ func run() error {
 
 	instance := "WendyTime-" + host
 	svc, err := mdns.NewMDNSService(instance, serviceType, "", "", port,
-		[]net.IP{net.ParseIP(ip)}, []string{"path=/", "format=json"})
+		[]net.IP{ip}, []string{"path=/", "format=json"})
 	if err != nil {
 		return fmt.Errorf("mdns service: %w", err)
 	}
-	server, err := mdns.NewServer(&mdns.Config{Zone: svc, Iface: containerInterface(ip)})
+	server, err := mdns.NewServer(&mdns.Config{Zone: svc, Iface: iface})
 	if err != nil {
 		return fmt.Errorf("mdns server: %w", err)
 	}
@@ -162,17 +94,16 @@ func run() error {
 	fmt.Printf("time-publisher: published %s.%s.local -> %s:%d\n", instance, serviceType, ip, port)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			http.NotFound(w, r)
-			return
-		}
-		body := fmt.Sprintf("{\"time\":%q,\"host\":%q}\n", time.Now().UTC().Format(time.RFC3339), host)
-		fmt.Printf("time-publisher: GET / -> %s\n", strings.TrimSpace(body))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(body))
+		if err := json.NewEncoder(w).Encode(struct {
+			Time time.Time `json:"time"`
+			Host string    `json:"host"`
+		}{time.Now().UTC(), host}); err != nil {
+			fmt.Fprintf(os.Stderr, "time-publisher: writing response: %v\n", err)
+		}
 	})
-	srv := &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: mux}
+	srv := &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	fmt.Printf("time-publisher: serving http://0.0.0.0:%d/\n", port)
 
 	stop := make(chan os.Signal, 1)

@@ -6,6 +6,10 @@ This repository contains sample projects demonstrating how to use Wendy with dif
 
 Install and configure the Wendy CLI on your development machine. For installation instructions, see the [Developer Machine Setup](https://wendy.sh/docs/installation/developer-machine-setup/).
 
+## Wendy Net examples
+
+Follow the [mesh tour](mesh/MESH-TOUR.md) to publish and discover Go services across two devices or connect an Android phone directly to a Raspberry Pi camera over Wi-Fi Aware.
+
 ## Quick Start
 
 Each sample project can be built and deployed using the Wendy CLI:

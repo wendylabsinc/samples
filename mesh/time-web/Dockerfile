@@ -1,7 +1,7 @@
-# Production (B2): the agent provides the per-app avahi-daemon and the
+# Production: the agent provides the per-app avahi-daemon and the
 # filtered D-Bus socket (see wendy.json avahi entitlement). This image
 # carries only the client library and the app itself.
-FROM golang:1.24-bookworm AS builder
+FROM golang:1.27-bookworm AS builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libavahi-compat-libdnssd-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

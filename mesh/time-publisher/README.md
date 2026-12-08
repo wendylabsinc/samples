@@ -11,7 +11,7 @@ mDNS service, using the hashicorp/mdns library (raw multicast; co-binds
 
 On a Wendy device the agent observes this multicast on the app container
 network and signs the record into the mesh catalog — no Avahi or D-Bus
-involved. See `../MESH-TOUR.md`.
+involved. See [the mesh tour](../MESH-TOUR.md).
 
 ```bash
 docker build -t wendy-time-publisher .

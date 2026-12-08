@@ -1,85 +1,39 @@
-# Mesh tour
+# Wendy Net service discovery and Wi-Fi Aware camera
 
-## Install the mesh preview
+## Set up two devices
 
-Use two devices enrolled in the same organisation. Keep Ethernet or Wi-Fi
-connected during setup. These draft stacks are a development preview; full
-four-device BLE acceptance is still pending.
+Use two enrolled Linux devices in the same Wendy Cloud organisation, a signed-in Wendy CLI and a running Docker builder. The first three apps use Wendy Net. The camera example at the end pairs a Pi directly with an Android phone and can be run separately.
 
-```bash
-A=192.168.1.102   # Raspberry Pi; replace with your endpoint.
-B=192.168.2.3     # Jetson Orin; replace with your endpoint.
-```
+Run these commands from the repository's `mesh` directory. Use `wendy discover --timeout 5s` to find the two device addresses. Set `A` to the server and `B` to the browser. The HTTP services publish mesh-only ports. Verify readiness by fetching through the browser sample on B.
 
-Build from the top [WendyOS PR](https://github.com/wendylabsinc/WendyOS/pull/2162).
-Install this CLI before OTA, including for wired devices and unattended runs.
-Run the build block from the directory containing your `samples` checkout.
-You need Git, GitHub CLI, Go 1.27+, and libusb headers/pkg-config
-(on macOS: `brew install libusb pkg-config`).
-
-```bash
-gh repo clone wendylabsinc/WendyOS WendyOS-mesh
-cd WendyOS-mesh
-gh pr checkout 2162
-# macOS: use Apple's compiler if another toolchain overrides clang.
-if [ "$(uname -s)" = Darwin ]; then export CC=/usr/bin/clang; fi
-GOBIN="$(go env GOPATH)/bin" go install ./go/cmd/wendy
-export PATH="$(go env GOPATH)/bin:$PATH"
-# Pi and Jetson WendyOS both use Linux ARM64:
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
-  -o wendy-agent-linux-arm64 ./go/cmd/wendy-agent
-# Wait for the top Builder PR image build to finish, then update each device:
+```sh
+A=server.local
+B=browser.local
 for DEVICE in "$A" "$B"; do
-  wendy --device "$DEVICE" os update --pr 289
-  wendy --device "$DEVICE" device push-agent ./wendy-agent-linux-arm64
   wendy --device "$DEVICE" device info
-done
-cd ../samples/mesh   # Adjust to your samples checkout.
-```
-
-Each push should confirm the running binary's hash matches. The OTA supplies
-the kernel, NAN and Avahi dependencies; the agent push supplies the mesh runtime.
-Use Docker for the sample builds below.
-
-
-## Enable mesh and internet sharing
-
-```bash
-for DEVICE in "$A" "$B"; do
-  wendy --device "$DEVICE" device local-mesh configure \
-    --participate=true --ble=true --ethernet=true --infrastructure-wifi=true
-  wendy --device "$DEVICE" device local-mesh status
+  wendy --device "$DEVICE" net status
 done
 ```
 
-Choose carriers your devices support; add `--nan=true` for Wi-Fi Aware.
-Look for authenticated peers in `status`.
+The devices need an authenticated route to each other. If they are already connected, proceed to the samples. To enable mesh participation over an ordinary Ethernet or Wi-Fi LAN, run the following on the devices that need it. Choose the carriers available on your devices. Omitted settings keep their saved values.
 
-```bash
-# A offers its internet connection; B uses mesh internet when it has no uplink.
-wendy --device "$A" device local-mesh configure --share-uplink=true
-wendy --device "$B" device local-mesh configure --roam=true
+```sh
+wendy --device "$A" net configure --participate=true --ethernet=true --infrastructure-wifi=true
+wendy --device "$B" net configure --participate=true --ethernet=true --infrastructure-wifi=true
+wendy --device "$B" net topology
 ```
 
-Omitted options keep their saved values; use `=false` to disable an option.
+## Optional internet roaming
 
-### Try roaming without a local uplink
+For a separate roaming test, first note the saved settings from `net status`. Keep A online. B needs a working mesh link to A over a carrier it will retain when you disconnect its independent uplink. Run `wendy cloud discover --json` and set `B_CLOUD` to the `selector` for B. Verify that the last command below can reach B before disconnecting its uplink.
 
-Keep A online and sharing, with an authenticated BLE or NAN link to B.
-Enable roaming on B, disconnect its Wi-Fi, then unplug its Ethernet cable:
-
-```bash
-wendy --device "$B" device local-mesh configure --roam=true
-wendy --device "$B" device wifi disconnect
-# Now unplug B's Ethernet cable; keep A's internet connection intact.
-B_CLOUD="tom-rpi-5"   # Replace with B's enrolled cloud name.
-wendy --device "$B_CLOUD" --json cloud device local-mesh status
+```sh
+wendy --device "$A" net configure --share-uplink=true
+wendy --device "$B" net configure --roam=true
+wendy --device "$B_CLOUD" net status
 ```
 
-With the CLI logged into the same organisation, the cloud command still reaches
-B through its shared internet connection. Look for the donor's `gatewayAssetId`,
-an authenticated peer, and `roaming (using signed mesh gateway)` in `detail`.
-The local hostname may no longer resolve; `cloud device` uses the tunnel broker.
+Once B's independent uplink is disconnected, repeat the last command through Cloud. Look for a roaming runtime state and the gateway principal. Reconnect the uplink and restore any settings you changed.
 
 ## time-publisher: JSON over HTTP
 
@@ -121,6 +75,17 @@ wendy --device "$B" device logs --app com.example.go-time-browser --tail 40 --no
 Expect `avahi-compat service registered` on A, then discovery and
 `addr=10.99.x.x:8081 status=200` with HTML on B.
 
+## Clean up the time services
+
+Stop the web service to see the browser report failed polls and then the loss of its discovery record. Remove the sample apps to finish.
+
+```sh
+wendy --device "$A" device apps stop com.example.go-time-web
+wendy --device "$A" device apps remove com.example.go-time-web
+wendy --device "$A" device apps remove com.example.go-time-publisher
+wendy --device "$B" device apps remove com.example.go-time-browser
+```
+
 ## NAN camera pair: customer controller connectivity
 
 [nan-camera/rpi-nan-app](nan-camera/rpi-nan-app) captures and stores photos;
@@ -135,7 +100,7 @@ Requires a Pi with a supported NAN adapter and camera, and an Android 13+
 phone supporting Wi-Fi Aware.
 
 ```bash
-PI=192.168.2.5
+PI=camera-pi.local  # Replace with your Pi’s address.
 wendy --device "$PI" run --prefix nan-camera/rpi-nan-app --dockerfile Dockerfile --builder docker --detach --yes --skip-cloud-registration
 wendy --device "$PI" device logs --app sh.wendy.nan.rpi-camera --tail 20 --no-follow
 (cd nan-camera/android-nan-app && ./gradlew assembleDebug)
@@ -144,5 +109,7 @@ adb install -r nan-camera/android-nan-app/app/build/outputs/apk/debug/app-debug.
 
 See the Android [README](nan-camera/android-nan-app/README.md) for SDK/JDK setup.
 Open **Wendy NAN Camera**, grant Nearby devices permission, scan and connect.
-Expect a live preview; use **Take photo** and **View** to download the original.
+Expect a live preview. Use **Take photo** and **View** to download the original.
 Preview requests pause during downloads; the footer shows the transfer speed.
+
+When finished, stop the camera with `wendy --device "$PI" device apps stop sh.wendy.nan.rpi-camera`. Its originals are stored in the persistent photo volume.

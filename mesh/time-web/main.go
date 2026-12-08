@@ -1,12 +1,13 @@
 // time-web: "what is the current time?" as HTML on the conventional
 // _http._tcp service, published through avahi-compat (dns_sd.h) against a
 // container-local avahi-daemon (Docker test) or the agent-provided per-app
-// daemon (B2 on device, see wendy.json). No raw-socket mDNS code here.
+// daemon (see wendy.json). No raw-socket mDNS code here.
 package main
 
 /*
 #cgo pkg-config: avahi-compat-libdns_sd
 #include <dns_sd.h>
+#include <arpa/inet.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,8 +18,8 @@ import "C"
 
 import (
 	"context"
-	"encoding/binary"
 	"fmt"
+	"html"
 	"net"
 	"net/http"
 	"os"
@@ -130,11 +131,9 @@ func registerAvahi(instance, regtype string, port int, txt map[string]string, cb
 		txtPtr = unsafe.Pointer(&txtBuf[0])
 		txtLen = C.uint16_t(len(txtBuf))
 	}
-	var portBE [2]byte
-	binary.BigEndian.PutUint16(portBE[:], uint16(port))
 	err := C.DNSServiceRegister(&ref, 0, 0,
 		cInstance, cRegtype, nil, nil,
-		*(*C.uint16_t)(unsafe.Pointer(&portBE[0])),
+		C.htons(C.uint16_t(port)),
 		txtLen, txtPtr,
 		cb,
 		nil)
@@ -181,7 +180,7 @@ func run() error {
 	stopStartup()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		now := time.Now().UTC().Format(time.RFC3339)
 		fmt.Printf("time-web: GET %s from browser\n", r.URL.Path)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -192,9 +191,9 @@ func run() error {
 <p><strong>%s</strong></p>
 <p>served by %s (%s) via avahi-compat</p>
 </body></html>
-`, host, now, host, ip)
+`, html.EscapeString(host), now, html.EscapeString(host), ip)
 	})
-	srv := &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: mux}
+	srv := &http.Server{Addr: fmt.Sprintf(":%d", port), Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	fmt.Printf("time-web: serving http://0.0.0.0:%d/\n", port)
 	shutdown := make(chan error, 1)
 	go func() {

@@ -171,7 +171,7 @@ func main() {
 		}
 	}()
 
-	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Proxy: nil}}
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
 	time.Sleep(3 * time.Second)
 	for {
 		select {
@@ -186,13 +186,22 @@ func main() {
 		}
 		for _, peer := range peers {
 			url := fmt.Sprintf("http://%s:%d/", peer.address, peer.port)
-			resp, err := client.Get(url)
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "time-browser: request: %v\n", err)
+				continue
+			}
+			resp, err := client.Do(req)
 			if err != nil {
 				fmt.Printf("time-browser: poll: host=%s addr=%s:%d FAILED %v\n", peer.name, peer.address, peer.port, err)
 				continue
 			}
-			body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+			body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
 			resp.Body.Close()
+			if err != nil {
+				fmt.Printf("time-browser: reading %s FAILED %v\n", url, err)
+				continue
+			}
 			fmt.Printf("time-browser: poll: host=%s addr=%s:%d status=%d answer=%s\n",
 				peer.name, peer.address, peer.port, resp.StatusCode, strings.TrimSpace(string(body)))
 		}

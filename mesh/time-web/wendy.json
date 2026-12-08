@@ -19,11 +19,5 @@
             "type": "avahi"
         }
     ],
-    "readiness": {
-        "tcpSocket": {
-            "port": 8081
-        },
-        "timeoutSeconds": 30
-    },
     "isolation": "isolated"
 }

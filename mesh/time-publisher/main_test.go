@@ -13,7 +13,7 @@ func TestPublisherRefusesOccupiedHTTPPort(t *testing.T) {
 		main()
 		return
 	}
-	if firstIPv4() == "" {
+	if _, _, err := multicastAddress(); err != nil {
 		t.Skip("needs a multicast IPv4 interface")
 	}
 	listener, err := net.Listen("tcp4", ":8080")
