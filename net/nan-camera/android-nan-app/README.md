@@ -3,7 +3,7 @@
 This Android app passively subscribes to the Raspberry Pi camera's `wendy.nan.camera.v1`
 Wi-Fi Aware service and opens an unencrypted NAN data path. It implements the
 framed TCP protocol in [../PROTOCOL.md](../PROTOCOL.md). Discovery and the NDP
-are owned by this app, separately from Wendy's mesh.
+are owned by this app, independently of Wendy Net.
 
 The dark interface adapts to portrait and landscape with system-bar insets.
 The camera session survives rotation; a compact landscape view keeps the whole

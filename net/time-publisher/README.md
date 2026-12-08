@@ -6,12 +6,12 @@ mDNS service, using the hashicorp/mdns library (raw multicast; co-binds
 :5353 with the agent bridge on Linux).
 
 - `main.go` — HTTP route (stdlib `net/http`) + publish + query responder
-- `wendy.json` — mesh network mode + published TCP port 8080
+- `wendy.json` — publishes TCP port 8080 on Wendy Net
 - `Dockerfile` — multi-stage Go build (also used by `wendy run`)
 
 On a Wendy device the agent observes this multicast on the app container
-network and signs the record into the mesh catalog — no Avahi or D-Bus
-involved. See [the mesh tour](../MESH-TOUR.md).
+network and signs the record into the Wendy Net service catalog — no Avahi or D-Bus
+involved. See [the Wendy Net tour](../README.md).
 
 ```bash
 docker build -t wendy-time-publisher .

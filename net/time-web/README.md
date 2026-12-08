@@ -12,13 +12,12 @@ entitlement path.
   provides the per-app avahi-daemon and filtered bus (see `wendy.json`)
 - `Dockerfile.dev` — same app plus container-local dbus + avahi-daemon for
   testing without an agent (entrypoint requires daemon readiness, then starts the app)
-- `wendy.json` — **mesh** network mode (own netns, *not* host) + published
-  TCP port 8081 + `{ "type": "avahi" }`
+- `wendy.json` — publishes TCP port 8081 on Wendy Net from the app’s own network namespace and grants the `avahi` entitlement
 
 Reachability and acceptance:
 
-- Mesh peers: use `time-browser` to discover and fetch the page.
-- From an operator computer, `wendy net services` lists services visible through Wendy Net. LAN-only mDNS browsers do not discover services from the mesh catalog.
+- On a Wendy Net peer, use `time-browser` to discover and fetch the page.
+- From an operator computer, `wendy net services` lists services visible through Wendy Net. LAN-only mDNS browsers do not discover services from the Wendy Net service catalog.
 
 ```bash
 # logic test without an agent (dev image bundles a local daemon):
@@ -28,7 +27,7 @@ docker run -d --name web --network wendydemo -p 127.0.0.1:8081:8081 wendy-time-w
 curl http://127.0.0.1:8081/
 ```
 
-Follow [the tour](../MESH-TOUR.md) to deploy with the production Dockerfile and fetch the HTML page from another device.
+Follow [the tour](../README.md) to deploy with the production Dockerfile and fetch the HTML page from another device.
 
 The platform assigns the address and prepares private Avahi before the app
 entrypoint executes. This app reads IPv4 once and registers once. It waits

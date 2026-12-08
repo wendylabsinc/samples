@@ -4,7 +4,7 @@
 
 Use two enrolled Linux devices in the same Wendy Cloud organisation, a signed-in Wendy CLI and a running Docker builder. The first three apps use Wendy Net. The camera example at the end pairs a Pi directly with an Android phone and can be run separately.
 
-Run these commands from the repository's `mesh` directory. Use `wendy discover --timeout 5s` to find the two device addresses. Set `A` to the server and `B` to the browser. The HTTP services publish mesh-only ports. Verify readiness by fetching through the browser sample on B.
+Run these commands from the repository's `net` directory. Use `wendy discover --timeout 5s` to find the two device addresses. Set `A` to the server and `B` to the browser. The HTTP services publish their ports on Wendy Net. Verify readiness by fetching through the browser sample on B.
 
 ```sh
 A=server.local
@@ -15,7 +15,7 @@ for DEVICE in "$A" "$B"; do
 done
 ```
 
-The devices need an authenticated route to each other. If they are already connected, proceed to the samples. To enable mesh participation over an ordinary Ethernet or Wi-Fi LAN, run the following on the devices that need it. Choose the carriers available on your devices. Omitted settings keep their saved values.
+The devices need an authenticated route to each other. If they are already connected, proceed to the samples. To enable Wendy Net over an ordinary Ethernet or Wi-Fi LAN, run the following on the devices that need it. Choose the carriers available on your devices. Omitted settings keep their saved values.
 
 ```sh
 wendy --device "$A" net configure --participate=true --ethernet=true --infrastructure-wifi=true
@@ -25,7 +25,7 @@ wendy --device "$B" net topology
 
 ## Optional internet roaming
 
-For a separate roaming test, first note the saved settings from `net status`. Keep A online. B needs a working mesh link to A over a carrier it will retain when you disconnect its independent uplink. Run `wendy cloud discover --json` and set `B_CLOUD` to the `selector` for B. Verify that the last command below can reach B before disconnecting its uplink.
+For a separate roaming test, first note the saved settings from `net status`. Keep A online. B needs a working Wendy Net link to A over a carrier it will retain when you disconnect its independent uplink. Run `wendy cloud discover --json` and set `B_CLOUD` to the `selector` for B. Verify that the last command below can reach B before disconnecting its uplink.
 
 ```sh
 wendy --device "$A" net configure --share-uplink=true
@@ -50,7 +50,7 @@ Expect `published ...` and `serving http://0.0.0.0:8080/`.
 ## time-browser: discovery and polling
 
 Discovers publishers and polls them every 10 seconds. Logs show `discovered`,
-then `addr=10.99.x.x:8080 status=200 answer={...}` for a mesh peer.
+then `addr=10.99.x.x:8080 status=200 answer={...}` for a Wendy Net peer.
 Stopping a publisher produces `FAILED` polls, then `lost` after record expiry.
 
 ```bash
@@ -92,8 +92,7 @@ wendy --device "$B" device apps remove com.example.go-time-browser
 [nan-camera/android-nan-app](nan-camera/android-nan-app) previews, captures and
 downloads them on Android. This demonstrates a customer's controller connecting
 directly to a device over Wi-Fi Aware (NAN). The Pi uses Wendy's `nan`
-entitlement, but discovery and data transfer belong to the apps, without Wendy
-mesh routing or mesh internet sharing. The current demo uses an open,
+entitlement. The apps handle discovery and data transfer directly. The current demo uses an open,
 unencrypted NAN data path.
 
 Requires a Pi with a supported NAN adapter and camera, and an Android 13+

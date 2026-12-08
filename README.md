@@ -8,7 +8,7 @@ Install and configure the Wendy CLI on your development machine. For installatio
 
 ## Wendy Net examples
 
-Follow the [mesh tour](mesh/MESH-TOUR.md) to publish and discover Go services across two devices or connect an Android phone directly to a Raspberry Pi camera over Wi-Fi Aware.
+Follow the [Wendy Net tour](net/README.md) to publish and discover Go services across two devices or connect an Android phone directly to a Raspberry Pi camera over Wi-Fi Aware.
 
 ## Quick Start
 

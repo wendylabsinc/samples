@@ -3,9 +3,9 @@
 // hashicorp/mdns library (raw multicast under the hood; co-binds :5353
 // with the agent bridge via SO_REUSEADDR on Linux).
 //
-// On a Wendy device (wendy.json: network mode mesh + published port) the
+// On a Wendy device with this port published on Wendy Net, the
 // agent observes this multicast on the app container network and signs the
-// record into the mesh catalog, exporting it to every mesh peer.
+// record into the Wendy Net service catalog, exporting it to every Wendy Net peer.
 package main
 
 import (

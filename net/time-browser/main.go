@@ -2,7 +2,7 @@
 // seconds connects to each known instance and logs its answer and host.
 // Prints records as they are discovered and lost (TTL expiry).
 //
-// Records arrive identically from mesh peers (agent catalog projection) and
+// Records arrive identically from Wendy Net peers (agent catalog projection) and
 // physical-LAN devices (agent LAN projection) with no app-side distinction.
 package main
 
@@ -46,7 +46,7 @@ func (t *tracker) seen(e *mdns.ServiceEntry) {
 	if e.AddrV4 == nil || e.Port == 0 {
 		return
 	}
-	// The agent projects LAN records alongside mesh records; only track
+	// The agent projects LAN records alongside Wendy Net records; only track
 	// our own service type so lab LAN junk (printers, workstations)
 	// doesn't fill the poll loop with doomed dials.
 	service := t.service

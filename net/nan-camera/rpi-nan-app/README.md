@@ -46,7 +46,7 @@ Terminations are serialized per peer management address, even when several
 peer data interfaces are being replaced. A timeout rejects the new request
 instead of reusing an obsolete station. Failed setup disconnects with an
 unassigned local NDI release only exact already-owned or pending requests.
-Other apps’ and mesh sessions are never inferred to be owned.
+The camera app only manages its own sessions.
 
 `camera` grants access to `/dev/video*`. The app keeps a 320×240 V4L2 capture
 stream open between snapshot requests. A still briefly switches to 1920×1080,
