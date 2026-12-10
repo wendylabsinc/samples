@@ -5,8 +5,21 @@
     "entitlements": [
         {
             "type": "network",
-            "mode": "mesh",
-            "serviceCIDR": "10.99.0.0/16"
+            "mode": "virtual",
+            "browse": [
+                {
+                    "service": "_wendytime._tcp",
+                    "sources": [
+                        "wendy-net"
+                    ]
+                },
+                {
+                    "service": "_http._tcp",
+                    "sources": [
+                        "wendy-net"
+                    ]
+                }
+            ]
         }
     ],
     "isolation": "isolated"

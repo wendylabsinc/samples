@@ -5,13 +5,14 @@
     "entitlements": [
         {
             "type": "network",
-            "mode": "mesh",
-            "serviceCIDR": "10.99.0.0/16",
-            "ports": [
+            "mode": "virtual",
+            "publish": [
                 {
-                    "host": 8080,
-                    "container": 8080,
-                    "protocol": "tcp"
+                    "service": "_wendytime._tcp",
+                    "expose": [
+                        "wendy-net"
+                    ],
+                    "containerPort": 8080
                 }
             ]
         }

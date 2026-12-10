@@ -2,9 +2,9 @@
 
 ## Set up two devices
 
-Use two enrolled Linux devices in the same Wendy Cloud organisation, a signed-in Wendy CLI and a running Docker builder. The first three apps use Wendy Net. The camera example at the end pairs a Pi directly with an Android phone and can be run separately.
+Use two enrolled Linux devices in the same Wendy Cloud organisation, a signed-in Wendy CLI and a running Docker builder. The first three apps require an agent that supports virtual networking and DNS-SD rules under `network`. Their manifests enable discovery over Wendy Net only. The camera example at the end pairs a Pi directly with an Android phone and can be run separately.
 
-Run these commands from the repository's `net` directory. Use `wendy discover --timeout 5s` to find the two device addresses. Set `A` to the server and `B` to the browser. The HTTP services publish their ports on Wendy Net. Verify readiness by fetching through the browser sample on B.
+Run these commands from the repository's `net` directory. Use `wendy discover --timeout 5s` to find the two device addresses. Set `A` to the server and `B` to the browser. The HTTP services accept Wendy Net connections while their DNS-SD advertisements are live. Verify readiness by fetching through the browser sample on B.
 
 ```sh
 A=server.local
