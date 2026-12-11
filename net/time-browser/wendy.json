@@ -1,0 +1,26 @@
+{
+    "appId": "com.example.go-time-browser",
+    "version": "0.0.1",
+    "language": "go",
+    "entitlements": [
+        {
+            "type": "network",
+            "mode": "virtual",
+            "browse": [
+                {
+                    "service": "_wendytime._tcp",
+                    "sources": [
+                        "wendy-net"
+                    ]
+                },
+                {
+                    "service": "_http._tcp",
+                    "sources": [
+                        "wendy-net"
+                    ]
+                }
+            ]
+        }
+    ],
+    "isolation": "isolated"
+}

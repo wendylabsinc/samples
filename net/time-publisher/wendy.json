@@ -1,0 +1,21 @@
+{
+    "appId": "com.example.go-time-publisher",
+    "version": "0.0.1",
+    "language": "go",
+    "entitlements": [
+        {
+            "type": "network",
+            "mode": "virtual",
+            "publish": [
+                {
+                    "service": "_wendytime._tcp",
+                    "expose": [
+                        "wendy-net"
+                    ],
+                    "containerPort": 8080
+                }
+            ]
+        }
+    ],
+    "isolation": "isolated"
+}
